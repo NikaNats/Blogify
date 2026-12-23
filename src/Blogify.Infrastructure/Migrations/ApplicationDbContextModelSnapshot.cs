@@ -47,6 +47,12 @@ namespace Blogify.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("last_modified_by");
 
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_categories");
 
@@ -87,6 +93,12 @@ namespace Blogify.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("post_id")
                         .HasComment("The ID of the post to which the comment belongs.");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_comments");
@@ -152,6 +164,12 @@ namespace Blogify.Infrastructure.Migrations
                         .HasColumnType("uuid[]")
                         .HasColumnName("tag_ids");
 
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_posts");
 
@@ -195,6 +213,12 @@ namespace Blogify.Infrastructure.Migrations
                     b.Property<Guid?>("LastModifiedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("last_modified_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_tags");
@@ -336,6 +360,12 @@ namespace Blogify.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("status")
                         .HasComment("The lifecycle status of the user (0=Pending,1=Active)");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_users");

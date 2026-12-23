@@ -94,9 +94,10 @@ public class FunctionalTestWebAppFactory : WebApplicationFactory<Program>, IAsyn
 
             var connectionString = $"{_dbContainer.GetConnectionString()};Pooling=False";
 
-            services.AddDbContext<ApplicationDbContext>(options =>
+            services.AddDbContext<ApplicationDbContext>((sp, options) =>
                 options
                     .UseNpgsql(connectionString)
+                    .AddInterceptors(sp.GetRequiredService<Blogify.Infrastructure.Interceptors.AuditableEntitySaveChangesInterceptor>())
                     .UseSnakeCaseNamingConvention());
 
             // Rate limiting is covered by its own tests; every other test must never be throttled.

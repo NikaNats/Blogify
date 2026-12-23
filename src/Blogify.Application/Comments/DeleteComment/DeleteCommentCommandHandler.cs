@@ -33,7 +33,8 @@ internal sealed class DeleteCommentCommandHandler(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         // The command only carries the comment id, so the owning post is evicted here.
-        await cacheService.RemoveAsync(CacheKeys.Post(comment.PostId), cancellationToken);
+        // Not cancellable: the write is already committed.
+        await cacheService.RemoveAsync(CacheKeys.Post(comment.PostId), CancellationToken.None);
 
         return Result.Success(Unit.Value);
     }

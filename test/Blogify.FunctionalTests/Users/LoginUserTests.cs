@@ -9,7 +9,7 @@ namespace Blogify.FunctionalTests.Users;
 public class LoginUserTests(FunctionalTestWebAppFactory factory) : BaseFunctionalTest(factory)
 {
     private const string Email = "login-success@test.com";
-    private const string Password = "12345";
+    private const string Password = "Passw0rd-12345";
 
     [Fact]
     public async Task Login_ShouldReturnUnauthorized_WhenUserDoesNotExist()

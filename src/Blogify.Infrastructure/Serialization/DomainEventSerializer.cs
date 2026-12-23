@@ -20,6 +20,8 @@ internal static class DomainEventSerializer
         // This TypeInfoResolver is crucial for recognizing the [JsonDerivedType] attributes on IDomainEvent,
         // which enables safe and correct polymorphic deserialization.
         TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
+        // The outbox column is jsonb, which reorders keys (shortest first), so "$type" is not guaranteed to come first.
+        AllowOutOfOrderMetadataProperties = true,
         WriteIndented = false
     };
 }

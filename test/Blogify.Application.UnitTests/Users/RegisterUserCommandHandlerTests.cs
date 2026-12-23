@@ -42,6 +42,27 @@ public class RegisterUserCommandHandlerTests
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_WhenEmailIsTaken_RestartsOnlyAFailedRegistration(bool failed)
+    {
+        var existing = User.Create(Domain.Users.FirstName.Create("Old").Value, Domain.Users.LastName.Create("Name").Value,
+            Domain.Users.Email.Create(Email).Value).Value;
+        if (failed) existing.MarkRegistrationFailed();
+        existing.ClearDomainEvents();
+        _userRepository.GetByEmailAsync(Email, Arg.Any<CancellationToken>()).Returns(existing);
+        _userRepository.GetByIdAsync(existing.Id, Arg.Any<CancellationToken>()).Returns(existing);
+
+        var result = await _handler.Handle(new RegisterUserCommand(Email, FirstName, LastName, Password),
+            CancellationToken.None);
+
+        Assert.Equal(failed, result.IsSuccess);
+        Assert.Equal(failed ? 1 : 0, existing.DomainEvents.Count);
+        Assert.Equal(UserStatus.Pending, existing.Status);
+        await _userRepository.DidNotReceive().AddAsync(Arg.Any<User>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task Handle_WithInvalidFirstName_ReturnsError()
     {

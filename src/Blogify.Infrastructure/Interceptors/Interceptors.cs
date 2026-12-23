@@ -30,8 +30,13 @@ public sealed class AuditableEntitySaveChangesInterceptor(IServiceProvider servi
         var now = DateTimeOffset.UtcNow;
         var userId = GetCurrentUserId();
 
-        foreach (var entry in context.ChangeTracker.Entries<AuditableEntity>())
+        foreach (var entry in context.ChangeTracker.Entries<AuditableEntity>().ToList())
         {
+            // Replacing an owned value object (e.g. Post.Title) leaves the owner itself Unchanged.
+            var ownedValueChanged = entry.References.Any(reference =>
+                reference.TargetEntry is { State: EntityState.Added or EntityState.Modified } target &&
+                target.Metadata.IsOwned());
+
             if (entry.State == EntityState.Added)
             {
                 // Use the EntityEntry.Property API to set values
@@ -39,7 +44,8 @@ public sealed class AuditableEntitySaveChangesInterceptor(IServiceProvider servi
                 entry.Property(nameof(AuditableEntity.CreatedAt)).CurrentValue = now;
             }
 
-            if (entry.State is EntityState.Added or EntityState.Modified)
+            if (entry.State is EntityState.Added or EntityState.Modified ||
+                (entry.State is EntityState.Unchanged && ownedValueChanged))
             {
                 // Use the EntityEntry.Property API to set values
                 entry.Property(nameof(AuditableEntity.LastModifiedBy)).CurrentValue = userId;

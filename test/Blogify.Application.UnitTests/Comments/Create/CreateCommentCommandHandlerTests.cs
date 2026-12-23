@@ -66,8 +66,8 @@ public class CreateCommentCommandHandlerTests
 
         _userContext.UserId.Returns(authorId);
 
-        _postRepository.GetByIdAsync(testPost.Id, Arg.Any<CancellationToken>())
-            .Returns(testPost);
+        _postRepository.GetVisibilityAsync(testPost.Id, Arg.Any<CancellationToken>())
+            .Returns(new PostVisibility(testPost.Status, testPost.AuthorId));
 
         _userRepository.ExistsAsync(Arg.Any<Expression<Func<User, bool>>>(), Arg.Any<CancellationToken>())
             .Returns(true);
@@ -88,8 +88,8 @@ public class CreateCommentCommandHandlerTests
         var command = new CreateCommentCommand(Guid.NewGuid(), "Valid content");
         _userContext.UserId.Returns(Guid.NewGuid());
 
-        _postRepository.GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<Post?>(null));
+        _postRepository.GetVisibilityAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns((PostVisibility?)null);
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
@@ -107,8 +107,8 @@ public class CreateCommentCommandHandlerTests
         var command = new CreateCommentCommand(testPost.Id, "Valid content");
         _userContext.UserId.Returns(Guid.NewGuid());
 
-        _postRepository.GetByIdAsync(testPost.Id, Arg.Any<CancellationToken>())
-            .Returns(testPost);
+        _postRepository.GetVisibilityAsync(testPost.Id, Arg.Any<CancellationToken>())
+            .Returns(new PostVisibility(testPost.Status, testPost.AuthorId));
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
@@ -126,8 +126,8 @@ public class CreateCommentCommandHandlerTests
         var command = new CreateCommentCommand(testPost.Id, "Valid content");
         _userContext.UserId.Returns(Guid.NewGuid());
 
-        _postRepository.GetByIdAsync(testPost.Id, Arg.Any<CancellationToken>())
-            .Returns(testPost);
+        _postRepository.GetVisibilityAsync(testPost.Id, Arg.Any<CancellationToken>())
+            .Returns(new PostVisibility(testPost.Status, testPost.AuthorId));
 
         _userRepository.ExistsAsync(Arg.Any<Expression<Func<User, bool>>>(), Arg.Any<CancellationToken>())
             .Returns(false);

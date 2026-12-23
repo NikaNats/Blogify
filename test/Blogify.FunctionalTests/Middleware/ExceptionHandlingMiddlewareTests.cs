@@ -42,6 +42,13 @@ public class ExceptionHandlingMiddlewareTests
     }
 
     [Fact]
+    public async Task OversizedRequest_ShouldKeepItsOwnStatusCode()
+    {
+        (await StatusFor(new BadHttpRequestException("too large", StatusCodes.Status413PayloadTooLarge)))
+            .ShouldBe(StatusCodes.Status413PayloadTooLarge);
+    }
+
+    [Fact]
     public async Task ConcurrencyException_ShouldReturnConflict()
     {
         var exception = new ConcurrencyException("stale", new DbUpdateConcurrencyException());

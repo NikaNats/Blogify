@@ -10,6 +10,17 @@ namespace Blogify.Infrastructure.UnitTests.Outbox;
 public class DomainEventSerializationTests
 {
     [Fact]
+    public void Event_survives_jsonb_key_reordering()
+    {
+        // PostgreSQL jsonb stores shorter keys first, so "id" comes before "$type".
+        var id = Guid.NewGuid();
+        var json = $$"""{"id":"{{id}}","$type":"UserNameChanged","oldLastName":"b","oldFirstName":"a","lastNameValue":"d","firstNameValue":"c"}""";
+
+        JsonSerializer.Deserialize<IDomainEvent>(json, DomainEventSerializer.Options)
+            .ShouldBeOfType<Blogify.Domain.Users.Events.UserNameChangedDomainEvent>().Id.ShouldBe(id);
+    }
+
+    [Fact]
     public void PostCreated_RoundTrip_PreservesConcreteType()
     {
         // Arrange

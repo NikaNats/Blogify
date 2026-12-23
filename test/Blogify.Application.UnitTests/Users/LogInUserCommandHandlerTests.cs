@@ -48,6 +48,17 @@ public class LogInUserCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenIdentityProviderIsDown_ReturnsUnavailableInsteadOfInvalidCredentials()
+    {
+        _jwtService.GetAccessTokenAsync(Email, Password, Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<string>(new Error("Keycloak.Unavailable", "down", ErrorType.Unavailable)));
+
+        var result = await _handler.Handle(new LogInUserCommand(Email, Password), CancellationToken.None);
+
+        Assert.Equal(UserErrors.IdentityProviderUnavailable, result.Error);
+    }
+
+    [Fact]
     public async Task Handle_WhenCredentialsInvalid_ReturnsInvalidCredentialsError()
     {
         // Arrange

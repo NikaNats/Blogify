@@ -138,6 +138,22 @@ public sealed class User : AuditableEntity
         if (Status == UserStatus.Pending) Status = UserStatus.Failed;
     }
 
+    /// <summary>
+    ///     Starts provisioning again after a permanent failure, so a failed attempt never blocks the email forever.
+    /// </summary>
+    public Result RestartRegistration(FirstName firstName, LastName lastName, string password)
+    {
+        if (Status != UserStatus.Failed)
+            return Result.Failure(UserErrors.EmailAlreadyExists);
+
+        FirstName = firstName;
+        LastName = lastName;
+        Status = UserStatus.Pending;
+        ScheduleRegistration(password);
+
+        return Result.Success();
+    }
+
     public void Activate(string identityId)
     {
         if (Status == UserStatus.Active)

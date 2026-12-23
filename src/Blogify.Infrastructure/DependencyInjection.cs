@@ -225,7 +225,11 @@ public static class DependencyInjection
 
     private static void AddBackgroundJobs(IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<OutboxOptions>(configuration.GetSection("Outbox"));
+        // Fail at startup: a zero interval or batch size would silently stop user provisioning.
+        services.AddOptions<OutboxOptions>()
+            .Bind(configuration.GetSection(OutboxOptions.SectionName))
+            .Validate(options => options.IsValid(), "Every Outbox setting must be greater than zero.")
+            .ValidateOnStart();
 
         services.AddQuartz(quartz =>
         {

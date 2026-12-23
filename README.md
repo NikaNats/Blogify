@@ -185,6 +185,8 @@ List endpoints accept `?page=1&pageSize=20` (`pageSize` capped at `100`) and ret
 
 - **Connection Strings:** `ConnectionStrings__Database`, `ConnectionStrings__Cache`
 - **Keycloak & JWT:** `Authentication__Issuer`, `Authentication__MetadataUrl`, `Authentication__Audience`, `Keycloak__BaseUrl`, `Keycloak__AdminUrl`, `Keycloak__TokenUrl`, `Keycloak__AdminClientId`, `Keycloak__AdminClientSecret`, `Keycloak__AuthClientId`, `Keycloak__AuthClientSecret`
+- **Outbox (optional):** `Outbox__IntervalInSeconds`, `Outbox__BatchSize`, `Outbox__MaxAttempts`, `Outbox__RetentionDays` have working defaults; zero or negative values stop the application at startup.
+- **Keycloak brute-force protection:** Enable it on your production realm. The bundled realm export has it on, but an already imported realm is not updated.
 - **CORS:** `Cors__AllowedOrigins__0=https://your-frontend.example` (empty array rejects cross-origin requests outside `Development`)
 - **Reverse Proxy:** `ForwardedHeaders__KnownProxies__0` / `KnownNetworks__0` (required behind Nginx/Traefik/Cloudflare/ALB so IP-based rate limiting and scheme detection see the real client IP)
 - **Database Migrations:** Apply EF Core migrations explicitly in your CI/CD pipeline (`dotnet ef database update`) prior to starting application instances.

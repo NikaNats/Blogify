@@ -16,14 +16,21 @@ internal sealed class GetAllCategoriesWithPostCountQueryHandler(ISqlConnectionFa
         // It executes a raw, optimized SQL query for maximum performance.
         using var connection = sqlConnectionFactory.CreateConnection();
 
-        // This SQL is an example. It efficiently gets the category and its post count in one go.
+        // Public endpoint: only published posts are counted. One pass over posts instead of one scan per category.
         const string sql = """
                            SELECT
                                c.id AS Id,
                                c.name AS Name,
                                c.description AS Description,
-                               (SELECT COUNT(*) FROM posts p WHERE c.id = ANY(p.category_ids))::int AS PostCount
+                               COALESCE(counts.post_count, 0)::int AS PostCount
                            FROM categories c
+                           LEFT JOIN (
+                               SELECT category_id, COUNT(*) AS post_count
+                               FROM posts p
+                               CROSS JOIN LATERAL unnest(p.category_ids) AS category_id
+                               WHERE p.status = 'Published'
+                               GROUP BY category_id
+                           ) counts ON counts.category_id = c.id
                            ORDER BY c.name
                            """;
 

@@ -19,10 +19,11 @@ internal sealed class CreateCommentCommandHandler(
     {
         if (userContext.UserId is not { } authorId) return Result.Failure<Guid>(UserErrors.Unauthenticated);
 
-        var post = await postRepository.GetByIdAsync(request.PostId, cancellationToken);
+        // Only the status is needed, so the aggregate is not loaded.
+        var post = await postRepository.GetVisibilityAsync(request.PostId, cancellationToken);
         if (post is null) return Result.Failure<Guid>(PostErrors.NotFound);
 
-        if (!post.CanReceiveComments()) return Result.Failure<Guid>(PostErrors.CommentToUnpublishedPost);
+        if (post.Status != PublicationStatus.Published) return Result.Failure<Guid>(PostErrors.CommentToUnpublishedPost);
 
         var authorExists = await userRepository.ExistsAsync(u => u.Id == authorId, cancellationToken);
         if (!authorExists) return Result.Failure<Guid>(UserErrors.UserNotFound);

@@ -15,15 +15,27 @@ internal sealed class ExceptionHandlingMiddleware(
         {
             await next(context);
         }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The client went away: nobody reads the response and it is not a server error.
+            if (!context.Response.HasStarted) context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
+        }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Unhandled exception occurred: {Message}", exception.Message);
-
             var problemDetails = CreateProblemDetails(exception, context);
+            var statusCode = problemDetails.Status ?? StatusCodes.Status500InternalServerError;
 
-            context.Response.StatusCode = problemDetails.Status ?? StatusCodes.Status500InternalServerError;
+            if (statusCode >= StatusCodes.Status500InternalServerError)
+                logger.LogError(exception, "Unhandled exception occurred: {Message}", exception.Message);
+            else
+                logger.LogInformation("Request rejected with {StatusCode}: {Message}", statusCode, exception.Message);
 
-            await context.Response.WriteAsJsonAsync(problemDetails);
+            // Headers are already on the wire; let the server abort the connection instead of corrupting the body.
+            if (context.Response.HasStarted) throw;
+
+            context.Response.StatusCode = statusCode;
+
+            await context.Response.WriteAsJsonAsync(problemDetails, options: null, "application/problem+json");
         }
     }
 
@@ -57,6 +69,15 @@ internal sealed class ExceptionHandlingMiddleware(
                 Type = "https://api.blogify.com/errors/conflict",
                 Status = StatusCodes.Status409Conflict,
                 Detail = "The resource was modified by another request. Please retry.",
+                Instance = context.Request.Path.Value
+            },
+
+            BadHttpRequestException badRequest => new ProblemDetails
+            {
+                Title = "BadRequest",
+                Type = "https://api.blogify.com/errors/badrequest",
+                Status = badRequest.StatusCode,
+                Detail = "The request could not be read.",
                 Instance = context.Request.Path.Value
             },
 
