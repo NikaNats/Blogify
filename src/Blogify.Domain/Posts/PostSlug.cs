@@ -23,8 +23,7 @@ public sealed class PostSlug : ValueObject
         var slug = GenerateSlug(title);
 
         if (slug.Length > MaxLength)
-            // Optionally truncate or return an Error
-            slug = slug[..MaxLength];
+            slug = slug[..MaxLength].TrimEnd('-');
 
         return Result.Success(new PostSlug(slug));
     }
@@ -32,14 +31,16 @@ public sealed class PostSlug : ValueObject
     private static string GenerateSlug(string phrase)
     {
         var str = phrase.ToLowerInvariant();
-        // invalid chars
-        str = Regex.Replace(str, @"[^a-z0-9\s-]", "");
+        // Keep letters, combining marks and digits of every script: an ASCII-only filter turns a Georgian or
+        // Cyrillic title into an empty slug.
+        str = Regex.Replace(str, @"[^\p{L}\p{M}\p{Nd}\s-]", "");
         // convert multiple spaces into one space
         str = Regex.Replace(str, @"\s+", " ").Trim();
         // cut and trim
         str = str[..(str.Length <= MaxLength ? str.Length : MaxLength)].Trim();
         str = Regex.Replace(str, @"\s", "-"); // hyphens
-        return str;
+        // A title made only of symbols still needs a usable slug.
+        return str.Trim('-').Length == 0 ? "post" : str;
     }
 
     protected override IEnumerable<object> GetAtomicValues()

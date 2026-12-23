@@ -38,6 +38,9 @@ internal sealed class RegisterUserCommandHandler(
             return Result.Failure<Guid>(userResult.Error);
 
         var existingUser = await userRepository.GetByEmailAsync(emailResult.Value.Address, cancellationToken);
+        if (existingUser is { Status: UserStatus.Failed })
+            return await RestartAsync(existingUser.Id, firstNameResult.Value, lastNameResult.Value, request.Password,
+                cancellationToken);
         if (existingUser is not null)
             return Result.Failure<Guid>(UserErrors.EmailAlreadyExists);
 
@@ -53,5 +56,21 @@ internal sealed class RegisterUserCommandHandler(
     logger.LogInformation("User {Email} queued for external identity provisioning (Pending)", request.Email);
 
     return Result.Success(user.Id);
+    }
+
+    private async Task<Result<Guid>> RestartAsync(Guid userId, FirstName firstName, LastName lastName, string password,
+        CancellationToken cancellationToken)
+    {
+        // GetByEmailAsync does not track; load the tracked aggregate to change it.
+        var user = await userRepository.GetByIdAsync(userId, cancellationToken);
+        if (user is null) return Result.Failure<Guid>(UserErrors.UserNotFound);
+
+        var restartResult = user.RestartRegistration(firstName, lastName, secretProtector.Protect(password));
+        if (restartResult.IsFailure) return Result.Failure<Guid>(restartResult.Error);
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Registration of user {UserId} restarted after an earlier failure", userId);
+
+        return Result.Success(userId);
     }
 }

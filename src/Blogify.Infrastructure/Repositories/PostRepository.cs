@@ -9,10 +9,9 @@ internal sealed class PostRepository(ApplicationDbContext dbContext) : IPostRepo
 {
     public async Task<Post?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        // A single post for a command or detail view needs its full state, including comments.
+        // Comments are not loaded: no command needs them and a thread can be arbitrarily long.
+        // Read them through ICommentRepository.
         return await dbContext.Set<Post>()
-            .Include(p => p.Comments)
-            .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
     }
 

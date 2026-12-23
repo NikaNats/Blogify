@@ -1,5 +1,8 @@
 ﻿using Blogify.Application.Posts.GetPostById;
+using Blogify.Application.Abstractions.Pagination;
+using Blogify.Domain.Abstractions;
 using Blogify.Domain.Categories;
+using Blogify.Domain.Comments;
 using Blogify.Domain.Posts;
 using Blogify.Domain.Tags;
 using NSubstitute;
@@ -13,17 +16,23 @@ public class GetPostByIdQueryHandlerTests
     private readonly GetPostByIdQueryHandler _handler;
     private readonly IPostRepository _postRepositoryMock;
     private readonly ITagRepository _tagRepositoryMock;
+    private readonly ICommentRepository _commentRepositoryMock;
 
     public GetPostByIdQueryHandlerTests()
     {
         _postRepositoryMock = Substitute.For<IPostRepository>();
         _categoryRepositoryMock = Substitute.For<ICategoryRepository>();
         _tagRepositoryMock = Substitute.For<ITagRepository>();
+        _commentRepositoryMock = Substitute.For<ICommentRepository>();
+        _commentRepositoryMock
+            .GetByPostIdAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(PagedList<Comment>.Empty);
 
         _handler = new GetPostByIdQueryHandler(
             _postRepositoryMock,
             _categoryRepositoryMock,
             _tagRepositoryMock,
+            _commentRepositoryMock,
             TestUserContexts.Administrator());
     }
 
@@ -119,6 +128,20 @@ public class GetPostByIdQueryHandlerTests
         response.Id.ShouldBe(post.Id);
         response.Categories.ShouldBeEmpty();
         response.Tags.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_ShouldEmbedOnlyOneBoundedPageOfComments()
+    {
+        var post = TestFactory.CreatePost();
+        var comment = Comment.Create("Nice", Guid.NewGuid(), post.Id).Value;
+        _postRepositoryMock.GetByIdAsync(post.Id, Arg.Any<CancellationToken>()).Returns(post);
+        _commentRepositoryMock.GetByPostIdAsync(post.Id, 1, Pagination.MaxPageSize, Arg.Any<CancellationToken>())
+            .Returns(new PagedList<Comment>([comment], 5_000));
+
+        var result = await _handler.Handle(new GetPostByIdQuery(post.Id), CancellationToken.None);
+
+        result.Value.Comments.ShouldHaveSingleItem().Id.ShouldBe(comment.Id);
     }
 
     /// <summary>

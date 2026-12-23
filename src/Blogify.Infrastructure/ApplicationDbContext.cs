@@ -36,6 +36,12 @@ public sealed class ApplicationDbContext(
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
         base.OnModelCreating(modelBuilder);
+
+        // Optimistic concurrency on PostgreSQL's xmin system column: two requests that read the same row can no longer
+        // silently overwrite each other; the later one gets a ConcurrencyException (409).
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes()
+                     .Where(type => typeof(AuditableEntity).IsAssignableFrom(type.ClrType)).ToList())
+            modelBuilder.Entity(entityType.ClrType).Property<uint>("xmin").IsRowVersion();
     }
 
     private void AddDomainEventsAsOutboxMessages()

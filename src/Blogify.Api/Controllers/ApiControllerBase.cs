@@ -27,6 +27,7 @@ public abstract class ApiControllerBase(ISender sender) : ControllerBase
             ErrorType.AuthenticationFailed => StatusCodes.Status401Unauthorized,
             ErrorType.Forbidden => StatusCodes.Status403Forbidden,
             ErrorType.NotFound => StatusCodes.Status404NotFound,
+            ErrorType.Unavailable => StatusCodes.Status503ServiceUnavailable,
             ErrorType.Conflict => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
         };

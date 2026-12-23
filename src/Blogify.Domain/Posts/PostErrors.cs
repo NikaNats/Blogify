@@ -4,7 +4,7 @@ namespace Blogify.Domain.Posts;
 
 public static class PostErrors
 {
-    public static readonly Error Overlap = Error.Failure(
+    public static readonly Error Overlap = Error.Conflict(
         "Post.Overlap",
         "The current Post is overlapping with an existing one.");
 

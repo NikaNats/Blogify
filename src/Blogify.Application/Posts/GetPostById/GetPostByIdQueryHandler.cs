@@ -7,6 +7,8 @@ using Blogify.Domain.Abstractions;
 using Blogify.Domain.Categories;
 using Blogify.Domain.Posts;
 using Blogify.Domain.Tags;
+using Blogify.Application.Abstractions.Pagination;
+using Blogify.Domain.Comments;
 
 namespace Blogify.Application.Posts.GetPostById;
 
@@ -14,6 +16,7 @@ internal sealed class GetPostByIdQueryHandler(
     IPostRepository postRepository,
     ICategoryRepository categoryRepository,
     ITagRepository tagRepository,
+    ICommentRepository commentRepository,
     IUserContext userContext)
     : IQueryHandler<GetPostByIdQuery, PostResponse>
 {
@@ -45,7 +48,11 @@ internal sealed class GetPostByIdQueryHandler(
             tags = (await tagRepository.GetByIdsAsync(post.TagIds.ToArray(), cancellationToken)).ToList();
         }
 
-        // Assemble the response from the efficiently-loaded entities. Total queries: 3.
+        // Oldest comments first, capped: this response is public and cached, so it must not grow with the thread.
+        // The rest is available from the paged comments endpoint.
+        var comments = await commentRepository.GetByPostIdAsync(
+            post.Id, 1, Pagination.MaxPageSize, cancellationToken);
+
         var response = new PostResponse(
             post.Id,
             post.Title.Value,
@@ -57,7 +64,7 @@ internal sealed class GetPostByIdQueryHandler(
             post.LastModifiedAt,
             post.PublishedAt,
             post.Status,
-            post.Comments.Select(c => new CommentResponse(c.Id, c.Content.Value, c.AuthorId, c.PostId, c.CreatedAt))
+            comments.Items.Select(c => new CommentResponse(c.Id, c.Content.Value, c.AuthorId, c.PostId, c.CreatedAt))
                 .ToList(),
             tags.Select(t => new AllTagResponse(t.Id, t.Name.Value, t.CreatedAt)).ToList(),
             categories.Select(c =>

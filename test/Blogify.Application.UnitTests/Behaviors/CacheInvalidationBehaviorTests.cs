@@ -35,6 +35,21 @@ public class CacheInvalidationBehaviorTests
     }
 
     [Fact]
+    public async Task Handle_WhenClientDisconnectsAfterCommit_Should_StillEvict()
+    {
+        using var aborted = new CancellationTokenSource();
+        var command = new TestInvalidatingCommand(["a"]);
+
+        await _behavior.Handle(command, _ =>
+        {
+            aborted.Cancel();
+            return Task.FromResult(Result.Success());
+        }, aborted.Token);
+
+        await _cacheService.Received(1).RemoveAsync("a", CancellationToken.None);
+    }
+
+    [Fact]
     public async Task Handle_WhenCommandFails_Should_NotEvict()
     {
         var command = new TestInvalidatingCommand(["a"]);

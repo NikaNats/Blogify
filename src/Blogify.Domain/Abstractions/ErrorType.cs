@@ -9,5 +9,6 @@ public enum ErrorType
     Conflict = 4,
     Unexpected = 5,
     AuthenticationFailed = 6,
-    Forbidden = 7
+    Forbidden = 7,
+    Unavailable = 8
 }

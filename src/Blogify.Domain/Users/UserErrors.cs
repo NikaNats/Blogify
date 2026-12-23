@@ -46,6 +46,11 @@ public static class UserErrors
         "The caller is not authenticated.",
         ErrorType.AuthenticationFailed);
 
+    public static readonly Error IdentityProviderUnavailable = new(
+        "User.IdentityProviderUnavailable",
+        "The identity provider is temporarily unavailable. Please try again later.",
+        ErrorType.Unavailable);
+
     public static readonly Error UserNotFound = Error.NotFound(
         "User.NotFound",
         "The specified user was not found");

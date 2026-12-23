@@ -146,13 +146,13 @@ app.MapHealthChecks("health/live", new HealthCheckOptions
 app.MapHealthChecks("health/ready", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("ready"),
-    ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
+    ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponseNoExceptionDetails
 });
 
 // Kept for backward compatibility (docker-compose healthcheck): all checks.
 app.MapHealthChecks("health", new HealthCheckOptions
 {
-    ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
+    ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponseNoExceptionDetails
 });
 
 await app.RunAsync();

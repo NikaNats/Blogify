@@ -17,6 +17,10 @@ internal sealed class LogInUserCommandHandler(IJwtService jwtService)
             request.Password,
             cancellationToken);
 
+        // An outage must not tell users that their password is wrong.
+        if (result.IsFailure && result.Error.Type == ErrorType.Unavailable)
+            return Result.Failure<AccessTokenResponse>(UserErrors.IdentityProviderUnavailable);
+
         if (result.IsFailure) return Result.Failure<AccessTokenResponse>(UserErrors.InvalidCredentials);
 
         return new AccessTokenResponse(result.Value);

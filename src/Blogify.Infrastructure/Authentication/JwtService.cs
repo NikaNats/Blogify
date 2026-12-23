@@ -14,6 +14,11 @@ internal sealed class JwtService(HttpClient httpClient, IOptions<KeycloakOptions
         "Failed to acquire access token due to authentication failure",
         ErrorType.AuthenticationFailed);
 
+    private static readonly Error Unavailable = new(
+        "Keycloak.Unavailable",
+        "The identity provider could not process the request",
+        ErrorType.Unavailable);
+
     private readonly KeycloakOptions _keycloakOptions = keycloakOptions.Value;
 
     public async Task<Result<string>> GetAccessTokenAsync(
@@ -35,14 +40,18 @@ internal sealed class JwtService(HttpClient httpClient, IOptions<KeycloakOptions
 
             using var authorizationRequestContent = new FormUrlEncodedContent(authRequestParameters);
 
-            var response = await httpClient.PostAsync(
+            using var response = await httpClient.PostAsync(
                 _keycloakOptions.TokenUrl,
                 authorizationRequestContent,
                 cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
-                return Result.Failure<string>(AuthenticationFailed);
+                // Only 400/401 are an answer about the credentials; anything else is a provider problem.
+                return Result.Failure<string>(
+                    response.StatusCode is System.Net.HttpStatusCode.BadRequest or System.Net.HttpStatusCode.Unauthorized
+                        ? AuthenticationFailed
+                        : Unavailable);
             }
 
             var authorizationToken = await response.Content.ReadFromJsonAsync<AuthorizationToken>(cancellationToken);
@@ -54,7 +63,7 @@ internal sealed class JwtService(HttpClient httpClient, IOptions<KeycloakOptions
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or Polly.CircuitBreaker.BrokenCircuitException
                                   or Polly.Timeout.TimeoutRejectedException)
         {
-            return Result.Failure<string>(AuthenticationFailed);
+            return Result.Failure<string>(Unavailable);
         }
     }
 }
